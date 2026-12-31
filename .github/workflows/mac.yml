@@ -53,6 +53,7 @@ jobs:
         run: clang -fobjc-arc -framework Cocoa tests/screens.m -o /tmp/screens && (nohup /tmp/screens > /tmp/screens.log 2>&1 &) ; sleep 4; cat /tmp/screens.log; system_profiler SPDisplaysDataType | tail -40
       - name: Ολόκληρη δοκιμή
         timeout-minutes: 30
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: python3 tests/e2e_mac.py shots
       - name: Στιγμιότυπα
         if: always()
