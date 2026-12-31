@@ -57,7 +57,6 @@ chmod 755 $R/usr/local/sbin/* $R/usr/local/bin/*
 # Γλώσσα, ώρα, όνομα
 sed -i 's/^# *\(el_GR.UTF-8\|en_US.UTF-8\)/\1/' $R/etc/locale.gen; in_ locale-gen
 printf 'LANG=el_GR.UTF-8\nLANGUAGE=el:en\n' > $R/etc/default/locale
-[ -f $R/etc/locale.conf ] && [ ! -L $R/etc/locale.conf ] && cp $R/etc/default/locale $R/etc/locale.conf
 ln -sf /usr/share/zoneinfo/Europe/Athens $R/etc/localtime; echo Europe/Athens > $R/etc/timezone
 printf 'XKBMODEL="pc105"\nXKBLAYOUT="us,gr"\nXKBVARIANT=","\nXKBOPTIONS="grp:alt_shift_toggle"\nBACKSPACE="guess"\n' > $R/etc/default/keyboard
 echo granddesk > $R/etc/hostname; printf '127.0.0.1 localhost\n127.0.1.1 granddesk\n::1 localhost\n' > $R/etc/hosts

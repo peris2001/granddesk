@@ -18,7 +18,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Εργαλεία
         run: |
           sudo apt-get -q update
@@ -33,7 +33,7 @@ jobs:
         run: |
           sudo apt-get -qy install qemu-system-x86 ovmf virtiofsd imagemagick
           sudo python3 tests/guest_boot.py "$RUNNER_TEMP/out/granddesk-amd64.img" "$RUNNER_TEMP/shots"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always() && matrix.arch == 'amd64'
         with: { name: guest-shots, path: '${{ runner.temp }}/shots', if-no-files-found: ignore }
       - name: Συμπίεση
