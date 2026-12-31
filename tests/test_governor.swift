@@ -1,5 +1,5 @@
-// tests/governor.swift
-// Έλεγχοι στο μοίρασμα της μνήμης: swiftc mac/Governor.swift tests/governor.swift -o /tmp/g && /tmp/g
+// tests/test_governor.swift
+// Έλεγχοι στο μοίρασμα της μνήμης: swiftc mac/Governor.swift tests/test_governor.swift -o /tmp/g && /tmp/g
 import Foundation
 @main struct T {
     static var bad = 0

@@ -30,6 +30,8 @@ jobs:
         run: sudo guest/build-image.sh ${{ matrix.arch }} "$RUNNER_TEMP/out"
       - name: Δοκιμή εκκίνησης (KVM)
         if: matrix.arch == 'amd64'
+        id: boot
+        continue-on-error: true
         run: |
           sudo apt-get -qy install qemu-system-x86 ovmf virtiofsd imagemagick
           sudo python3 tests/guest_boot.py "$RUNNER_TEMP/out/granddesk-amd64.img" "$RUNNER_TEMP/shots"
@@ -51,3 +53,6 @@ jobs:
         run: |
           gh release view image -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create image -R $GITHUB_REPOSITORY --prerelease --title "Εικόνα Linux" --notes "Έτοιμη εικόνα Debian 13 για τις θέσεις." || true
           gh release upload image -R $GITHUB_REPOSITORY --clobber "$RUNNER_TEMP"/out/granddesk-${{ matrix.arch }}.tar.xz.part* "$RUNNER_TEMP"/out/image-${{ matrix.arch }}.sha256 "$RUNNER_TEMP"/out/packages-${{ matrix.arch }}.txt
+      - name: Αποτέλεσμα δοκιμής
+        if: steps.boot.outcome == 'failure'
+        run: exit 1

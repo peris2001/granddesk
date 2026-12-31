@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Μοίρασμα μνήμης
-        run: swiftc -parse-as-library mac/Governor.swift tests/governor.swift -o /tmp/g && /tmp/g
+        run: swiftc -parse-as-library mac/Governor.swift tests/test_governor.swift -o /tmp/g && /tmp/g
       - run: mac/build.sh 0.1.${{ github.run_number }} ${{ github.run_number }}
       - run: ditto -c -k --keepParent build/GrandDesk.app build/GrandDesk.zip && shasum -a 256 build/GrandDesk.zip
       - uses: actions/upload-artifact@v5

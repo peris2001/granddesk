@@ -48,6 +48,7 @@ class Qmp:
         while True:
             r = json.loads(s.f.readline())
             if 'event' not in r: return r
+while not os.path.exists(f'{W}/qmp'): time.sleep(.2)
 qmp = Qmp()
 def shot(n):
     qmp('screendump', filename=f'{W}/s.ppm'); time.sleep(.4); subprocess.run(['convert', f'{W}/s.ppm', f'{shots}/{n}.png'])
