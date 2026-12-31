@@ -11,6 +11,7 @@ final class InputDaemon {
         let ref: IOHIDDevice, id: String, keyboard: Bool, mouse: Bool, name: String
         var open: IOOptionBits?       // πώς είναι ανοιχτή τώρα
         var error: IOReturn = kIOReturnSuccess
+        var opened = false            // την έχει ανοίξει ήδη αυτή η διεργασία
         var buffer = [UInt8](repeating: 0, count: 8)
         init(_ r: IOHIDDevice) {
             func p<T>(_ k: String) -> T? { IOHIDDeviceGetProperty(r, k as CFString) as? T }
@@ -106,10 +107,15 @@ final class InputDaemon {
             guard let w = want else { it.error = kIOReturnSuccess; continue }
             let r = IOHIDDeviceOpen(it.ref, w)
             if r != kIOReturnSuccess {
+                // Μετά την ακρόαση της ανάθεσης, το macOS 27 δεν δίνει αποκλειστική χρήση στην ίδια διεργασία.
+                // Το launchd ξεκινά ξανά την υπηρεσία και η εφαρμογή στέλνει πάλι τις αναθέσεις.
+                if r == kIOReturnExclusiveAccess, it.opened, w == IOOptionBits(kIOHIDOptionsTypeSeizeDevice) {
+                    log("νέα εκκίνηση για αποκλειστική χρήση: \(it.name)"); exit(0)
+                }
                 if it.error != r { it.error = r; changed = true; log("άνοιγμα \(it.name): 0x\(String(UInt32(bitPattern: r), radix: 16))") }
                 continue
             }
-            it.open = w; it.error = kIOReturnSuccess; changed = true
+            it.open = w; it.opened = true; it.error = kIOReturnSuccess; changed = true
             IOHIDDeviceRegisterInputValueCallback(it.ref, { c, _, sender, v in
                 Unmanaged<InputDaemon>.fromOpaque(c!).takeUnretainedValue().value(v, sender)
             }, Unmanaged.passUnretained(self).toOpaque())
