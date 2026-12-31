@@ -18,10 +18,15 @@ struct SetupView: View {
     }
 }
 
-private struct SeatTab: View {
+struct SeatTab: View {
     let id: Int
     @ObservedObject var c = Center.shared
-    @State private var name = "", user = "", p1 = "", p2 = "", note = ""
+    @State private var name = ""
+    @State private var user = ""
+    @State private var p1 = ""
+    @State private var p2 = ""
+    @State private var note = ""
+    init(id: Int) { self.id = id }
     var seat: SeatConfig { c.seat(id)! }
     var body: some View {
         Form {
@@ -64,7 +69,7 @@ private struct SeatTab: View {
     }
 }
 
-private struct DeviceTab: View {
+struct DeviceTab: View {
     @ObservedObject var c = Center.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -98,9 +103,11 @@ private struct DeviceTab: View {
     }
 }
 
-private struct GeneralTab: View {
+struct GeneralTab: View {
     @ObservedObject var c = Center.shared
-    @State private var url = "", title = "", note = ""
+    @State private var url = ""
+    @State private var title = ""
+    @State private var note = ""
     var body: some View {
         Form {
             Section("Αρχική σελίδα στις θέσεις 2 και 3") {
