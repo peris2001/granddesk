@@ -193,11 +193,12 @@ final class SeatVM: NSObject, VZVirtualMachineDelegate {
 
     private var shrinking = false
 
+    /// touched: πόση μνήμη έχουν πραγματικά αγγίξει οι θέσεις πέρα από τους νέους στόχους.
     /// Πριν από κάθε μείωση το Linux μηδενίζει όσα θα δώσει πίσω, αλλιώς το macOS θα έπρεπε να τα γράψει στον δίσκο.
-    func setMemory(_ mb: Int) {
-        if targetMB > 0, targetMB - mb >= 128, state == .running {
+    func setMemory(_ mb: Int, touched: Int) {
+        if targetMB > 0, targetMB - mb >= 128, touched >= 128, state == .running {
             if shrinking { return }
-            shrinking = true; let gen = generation, give = targetMB - mb
+            shrinking = true; let gen = generation, give = min(targetMB - mb, touched)
             Task { @MainActor in
                 _ = try? await call("scrub", ["mb": give], timeout: 60)
                 shrinking = false

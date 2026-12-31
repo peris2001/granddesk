@@ -191,7 +191,11 @@ final class Center: ObservableObject {
             return SeatLoad(id: v.id, total: n("total"), available: n("available"), swap: n("swap"), psi: (st["psi"] as? NSNumber)?.doubleValue ?? 0,
                             idle: Date().timeIntervalSince(v.lastInput) > 600, target: v.targetMB == 0 ? ceil : v.targetMB)
         }
-        for (id, mb) in Governor.plan(loads, host: host) { seats[id]?.setMemory(fixedMemory[id].map { max(Governor.floorMB, $0) } ?? mb) }
+        var plan = Governor.plan(loads, host: host)
+        for (id, mb) in fixedMemory where plan[id] != nil { plan[id] = max(Governor.floorMB, mb) }
+        let goal = seats.values.filter { $0.isOn }.reduce(0) { $0 + (plan[$1.id] ?? $1.targetMB) }
+        let extra = max(0, (HostMemory.guests()?.footprint ?? 0) - goal)
+        for (id, mb) in plan { seats[id]?.setMemory(mb, touched: extra) }
     }
 
     private func keepAwake(_ on: Bool) {
