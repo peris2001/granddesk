@@ -183,7 +183,7 @@ final class Center: ObservableObject {
         host.pressure = HostMemory.pressure()
         let running = seats.values.filter { $0.state == .running && Date().timeIntervalSince($0.statsAt) < 15 }
         let given = seats.values.filter { $0.isOn }.reduce(0) { $0 + $1.targetMB }
-        host.macUsed = max(2048, HostMemory.used() - min(given, HostMemory.guests() ?? given))
+        host.macUsed = max(2048, HostMemory.used() - (HostMemory.guests()?.resident ?? given))
         let ceil = Governor.ceiling(physical: host.physical)
         let loads = running.sorted { $0.id < $1.id }.map { v -> SeatLoad in
             let st = v.stats
@@ -235,7 +235,7 @@ final class Center: ObservableObject {
             s.append(["seat": c.id, "name": c.name, "state": "\(v.state)", "ready": c.ready, "memoryMB": v.targetMB, "guest": v.stats, "input": v.input.connected,
                       "display": c.display ?? "", "displayFound": screen(c.id) != nil, "devices": c.devices])
         }
-        return ["seats": s, "mac": ["physicalMB": host.physical, "usedMB": host.macUsed, "guestsMB": HostMemory.guests() ?? -1, "pressure": host.pressure],
+        return ["seats": s, "mac": ["physicalMB": host.physical, "usedMB": host.macUsed, "guestsMB": HostMemory.guests()?.footprint ?? -1, "guestsResidentMB": HostMemory.guests()?.resident ?? -1, "allUsedMB": HostMemory.used(), "pressure": host.pressure],
                 "daemon": daemonUp, "inputPermission": permitted, "daemonError": daemonError ?? "", "locked": lock.locked, "message": message,
                 "screens": NSScreen.screens.map { ["uuid": $0.uuid, "name": $0.localizedName, "main": $0.isMain, "size": "\($0.guestSize.0)x\($0.guestSize.1)"] as [String: Any] },
                 "deviceList": devices.map { ["id": $0.id, "name": $0.name, "keyboard": $0.keyboard, "mouse": $0.mouse, "held": $0.held, "seat": $0.seat ?? 1] as [String: Any] }]
@@ -255,16 +255,16 @@ enum HostMemory {
         return sysctlbyname("kern.memorystatus_vm_pressure_level", &v, &n, nil, 0) == 0 ? Int(v) : 1
     }
     /// Πραγματική μνήμη των εικονικών μηχανών, από τις διεργασίες του Virtualization.
-    static func guests() -> Int? {
+    static func guests() -> (footprint: Int, resident: Int)? {
         var pids = [pid_t](repeating: 0, count: 4096)
         let n = proc_listallpids(&pids, Int32(pids.count * 4)); guard n > 0 else { return nil }
-        var sum: UInt64 = 0, found = false, name = [CChar](repeating: 0, count: 4096)
+        var sum: UInt64 = 0, res: UInt64 = 0, found = false, name = [CChar](repeating: 0, count: 4096)
         for p in pids.prefix(Int(n)) where proc_pidpath(p, &name, 4096) > 0 && String(cString: name).hasSuffix("com.apple.Virtualization.VirtualMachine") {
             var r = rusage_info_v4()
             let ok = withUnsafeMutablePointer(to: &r) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(p, RUSAGE_INFO_V4, $0) } }
-            if ok == 0 { sum += r.ri_phys_footprint; found = true }
+            if ok == 0 { sum += r.ri_phys_footprint; res += r.ri_resident_size; found = true }
         }
-        return found ? Int(sum >> 20) : nil
+        return found ? (Int(sum >> 20), Int(res >> 20)) : nil
     }
 }
 
