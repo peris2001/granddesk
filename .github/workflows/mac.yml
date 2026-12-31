@@ -1,0 +1,21 @@
+# .github/workflows/mac.yml
+# Μεταγλωττίζει και δοκιμάζει την εφαρμογή σε πραγματικό macOS.
+name: mac
+on:
+  push:
+    paths: ['mac/**', 'install/**', 'tests/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Μοίρασμα μνήμης
+        run: swiftc -parse-as-library mac/Governor.swift tests/governor.swift -o /tmp/g && /tmp/g
+      - run: mac/build.sh 0.1.${{ github.run_number }} ${{ github.run_number }}
+      - run: ditto -c -k --keepParent build/GrandDesk.app build/GrandDesk.zip && shasum -a 256 build/GrandDesk.zip
+      - uses: actions/upload-artifact@v5
+        with: { name: app, path: build/GrandDesk.zip }

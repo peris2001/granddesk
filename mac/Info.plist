@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>gr.grandsystems.granddesk</string>
+<key>CFBundleName</key><string>GrandDesk</string>
+<key>CFBundleDisplayName</key><string>GrandDesk</string>
+<key>CFBundleExecutable</key><string>GrandDesk</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>VERSION</string>
+<key>CFBundleVersion</key><string>BUILD</string>
+<key>CFBundleDevelopmentRegion</key><string>el</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>NSInputMonitoringUsageDescription</key><string>Το GrandDesk δίνει σε κάθε θέση το δικό της πληκτρολόγιο και ποντίκι.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Το GrandDesk συνδέει τις θέσεις με το δίκτυο του γραφείου.</string>
+</dict></plist>
