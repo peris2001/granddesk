@@ -185,8 +185,9 @@ final class Center: ObservableObject {
         host.macUsed = max(2048, HostMemory.used() - min(given, HostMemory.guests() ?? given))
         let ceil = Governor.ceiling(physical: host.physical)
         let loads = running.sorted { $0.id < $1.id }.map { v -> SeatLoad in
-            func n(_ k: String) -> Int { (v.stats[k] as? NSNumber)?.intValue ?? 0 }
-            return SeatLoad(id: v.id, total: n("total"), available: n("available"), swap: n("swap"), psi: (v.stats["psi"] as? NSNumber)?.doubleValue ?? 0,
+            let st = v.stats
+            func n(_ k: String) -> Int { (st[k] as? NSNumber)?.intValue ?? 0 }
+            return SeatLoad(id: v.id, total: n("total"), available: n("available"), swap: n("swap"), psi: (st["psi"] as? NSNumber)?.doubleValue ?? 0,
                             idle: Date().timeIntervalSince(v.lastInput) > 600, target: v.targetMB == 0 ? ceil : v.targetMB)
         }
         for (id, mb) in Governor.plan(loads, host: host) { seats[id]?.setMemory(mb) }
