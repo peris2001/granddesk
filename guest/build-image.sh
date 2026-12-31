@@ -79,6 +79,8 @@ echo 'EARLYOOM_ARGS="-r 0 -m 4 -s 15 --prefer ^(chromium|firefox-esr|Web.Content
 rm -f /mnt/granddesk/etc/netplan/* /mnt/granddesk/etc/network/interfaces.d/*
 mkdir -p $R/etc/systemd/network
 printf '[Match]\nName=en* eth*\n\n[Network]\nDHCP=yes\n' > $R/etc/systemd/network/10-dhcp.network
+mkdir -p $R/etc/systemd/resolved.conf.d
+printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > $R/etc/systemd/resolved.conf.d/10-granddesk.conf
 in_ systemctl enable systemd-networkd systemd-resolved systemd-timesyncd
 in_ systemctl mask systemd-networkd-wait-online.service
 in_ systemctl enable gd-input gd-agent gd-grow gd-print.socket lightdm cups earlyoom ufw

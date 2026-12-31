@@ -6,7 +6,7 @@ on:
     paths: ['mac/**', 'install/**', 'tests/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -31,7 +31,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           sw_vers; uname -m; sysctl -n machdep.cpu.brand_string kern.hv_support hw.memsize; csrutil status; df -h /
-          for i in $(seq 60); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-amd64*' -p 'image-amd64.sha256' && break; sleep 30; done
+          for i in $(seq 60); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-amd64*' -p 'image-amd64.sha256' && (cd rel && shasum -a 256 -c image-amd64.sha256) && break; sleep 30; done
           cd rel; (cat image-amd64.sha256; shasum -a 256 GrandDesk.zip) > SHA256SUMS; cat SHA256SUMS
       - name: Εγκατάσταση
         run: bash install/install.sh --from rel
@@ -49,6 +49,7 @@ jobs:
         run: clang -fobjc-arc -framework Cocoa tests/screens.m -o /tmp/screens && (nohup /tmp/screens > /tmp/screens.log 2>&1 &) ; sleep 4; cat /tmp/screens.log; system_profiler SPDisplaysDataType | tail -40
       - name: Ολόκληρη δοκιμή
         run: python3 tests/e2e_mac.py shots
-      - uses: actions/upload-artifact@v5
+      - name: Στιγμιότυπα
         if: always()
-        with: { name: mac-shots, path: shots, if-no-files-found: ignore }
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tests/push_shots.sh mac shots

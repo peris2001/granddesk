@@ -18,7 +18,7 @@ V=$(sw_vers -productVersion); [ "${V%%.*}" -ge 14 ] || die "Θέλει macOS 14 
 FREE=$(df -g / | awk 'NR==2{print $4}'); [ "$FREE" -ge 40 ] || [ -f "$LIB/linux.img" ] || die "Χρειάζονται 40 GB ελεύθερα, υπάρχουν $FREE."
 say "GrandDesk σε macOS $V, $ARCH, $(($(sysctl -n hw.memsize) >> 30)) GB μνήμη, $FREE GB ελεύθερα"
 echo "Ο κωδικός του Mac ζητείται μία φορά:"; sudo -v
-while true; do sudo -n true 2>/dev/null; sleep 50; kill -0 $$ 2>/dev/null || exit; done & KEEP=$!
+while true; do sudo -n true 2>/dev/null; sleep 50; kill -0 $$ 2>/dev/null || exit; done & KEEP=$!; disown $KEEP
 T=$(mktemp -d /tmp/granddesk.XXXXXX); trap 'kill $KEEP 2>/dev/null; rm -rf "${T:?}"' EXIT
 get() { if [ -n "$SRC" ]; then cp "$SRC/$1" "$T/$1"; else curl -fL --retry 5 -C - --progress-bar -o "$T/$1" "$REL/$1"; fi || die "Δεν βρέθηκε το $1"; }
 
