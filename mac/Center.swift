@@ -218,7 +218,14 @@ final class Center: ObservableObject {
             for v in run {
                 do {
                     let r = try await v.call("printers", ["printers": list.queues, "default": list.def ?? ""], timeout: 120)
-                    if let e = r["errors"] as? [String: String], !e.isEmpty { log("εκτυπωτές θέσης \(v.id): \(e)"); printers = "" }
+                    if let e = r["errors"] as? [String: String], !e.isEmpty {
+                        log("εκτυπωτές θέσης \(v.id): \(e)"); printers = ""
+                        // Μισοστημένη ουρά: σβήνεται, ώστε η επόμενη προσπάθεια να την φτιάξει σωστά.
+                        for q in e.keys {
+                            let name = "Mac_" + q.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") ? String($0) : "_" }.joined()
+                            _ = try? await v.call("exec", ["command": "lpadmin -x \(name)"], timeout: 30)
+                        }
+                    }
                 } catch { log("εκτυπωτές θέσης \(v.id): \(error.localizedDescription)"); printers = "" }
             }
         }
@@ -281,7 +288,11 @@ enum HostPrinters {
         return String(decoding: d, as: UTF8.self)
     }
     static func list() -> (queues: [[String: String]], def: String?) {
-        let q = run("/usr/bin/lpstat", ["-e"]).split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+        // Το «lpstat -e» δείχνει και όσους απλώς φαίνονται στο δίκτυο. Για αυτούς το Mac δεν έχει ουρά, οπότε η εκτύπωση από τις θέσεις θα αποτύγχανε.
+        let own = run("/usr/bin/lpstat", ["-v"]).split(separator: "\n").map { " " + $0 }
+        let q = run("/usr/bin/lpstat", ["-e"]).split(separator: "\n").map(String.init).filter { n in
+            !n.isEmpty && own.contains { $0.contains(" \(n): ") } && !run("/usr/bin/lpoptions", ["-p", n]).contains("printer-is-temporary=true")
+        }
         let d = run("/usr/bin/lpstat", ["-d"]).split(separator: ":").last.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         return (q.map { ["queue": $0, "title": $0.replacingOccurrences(of: "_", with: " ")] }, q.contains(d ?? "") ? d : nil)
     }
