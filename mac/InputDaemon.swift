@@ -8,14 +8,14 @@ import IOKit.hidsystem
 
 final class InputDaemon {
     final class Item {
+        let entry: UInt64
         let ref: IOHIDDevice, id: String, keyboard: Bool, mouse: Bool, name: String
         var open: IOOptionBits?       // πώς είναι ανοιχτή τώρα
         var error: IOReturn = kIOReturnSuccess
-        var opened = false            // την έχει ανοίξει ήδη αυτή η διεργασία
         var buffer = [UInt8](repeating: 0, count: 8)
         init(_ r: IOHIDDevice) {
             func p<T>(_ k: String) -> T? { IOHIDDeviceGetProperty(r, k as CFString) as? T }
-            ref = r
+            ref = r; entry = InputDaemon.entry(r)
             let v: Int = p(kIOHIDVendorIDKey) ?? 0, d: Int = p(kIOHIDProductIDKey) ?? 0, l: Int = p(kIOHIDLocationIDKey) ?? 0
             let s: String = p(kIOHIDSerialNumberKey) ?? ""
             id = String(format: "%04x:%04x:%@:%08x", v, d, s, l)
@@ -77,13 +77,22 @@ final class InputDaemon {
 
     // MARK: συσκευές
 
+    static func entry(_ d: IOHIDDevice) -> UInt64 {
+        var id: UInt64 = 0
+        return IORegistryEntryGetRegistryEntryID(IOHIDDeviceGetService(d), &id) == KERN_SUCCESS ? id : 0
+    }
+
     func added(_ d: IOHIDDevice) {
-        if items.contains(where: { $0.ref == d }) { return }
+        // Μια συσκευή με πολλές λειτουργίες μπορεί να αναγγελθεί περισσότερες φορές, με διαφορετική αναφορά (macOS 27).
+        // Μετρά μόνο η πρώτη, αλλιώς η δεύτερη βρίσκει τη συσκευή πιασμένη από εμάς τους ίδιους.
+        let e = Self.entry(d)
+        if items.contains(where: { $0.ref == d || (e != 0 && $0.entry == e) }) { return }
         items.append(Item(d)); apply(); report()
     }
 
     func removed(_ d: IOHIDDevice) {
-        guard let i = items.firstIndex(where: { $0.ref == d }) else { return }
+        let e = Self.entry(d)
+        guard let i = items.firstIndex(where: { $0.ref == d || (e != 0 && $0.entry == e) }) else { return }
         let it = items.remove(at: i)
         if let s = seats[it.id] { releaseKeys(s) }
         it.open = nil
@@ -107,15 +116,10 @@ final class InputDaemon {
             guard let w = want else { it.error = kIOReturnSuccess; continue }
             let r = IOHIDDeviceOpen(it.ref, w)
             if r != kIOReturnSuccess {
-                // Μετά την ακρόαση της ανάθεσης, το macOS 27 δεν δίνει αποκλειστική χρήση στην ίδια διεργασία.
-                // Το launchd ξεκινά ξανά την υπηρεσία και η εφαρμογή στέλνει πάλι τις αναθέσεις.
-                if r == kIOReturnExclusiveAccess, it.opened, w == IOOptionBits(kIOHIDOptionsTypeSeizeDevice) {
-                    log("νέα εκκίνηση για αποκλειστική χρήση: \(it.name)"); exit(0)
-                }
                 if it.error != r { it.error = r; changed = true; log("άνοιγμα \(it.name): 0x\(String(UInt32(bitPattern: r), radix: 16))") }
                 continue
             }
-            it.open = w; it.opened = true; it.error = kIOReturnSuccess; changed = true
+            it.open = w; it.error = kIOReturnSuccess; changed = true
             IOHIDDeviceRegisterInputValueCallback(it.ref, { c, _, sender, v in
                 Unmanaged<InputDaemon>.fromOpaque(c!).takeUnretainedValue().value(v, sender)
             }, Unmanaged.passUnretained(self).toOpaque())
