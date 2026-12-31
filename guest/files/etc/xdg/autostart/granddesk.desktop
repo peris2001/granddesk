@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=GrandDesk
+Exec=/usr/local/bin/gd-session
+NoDisplay=true

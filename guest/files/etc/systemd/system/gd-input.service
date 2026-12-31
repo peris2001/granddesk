@@ -1,0 +1,15 @@
+[Unit]
+Description=GrandDesk πληκτρολόγιο και ποντίκι
+DefaultDependencies=no
+After=systemd-modules-load.service systemd-udevd.service
+Before=display-manager.service
+[Service]
+ExecStart=/usr/local/sbin/gd-input
+Restart=always
+RestartSec=1
+Nice=-10
+ProtectHome=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_VSOCK
+[Install]
+WantedBy=sysinit.target

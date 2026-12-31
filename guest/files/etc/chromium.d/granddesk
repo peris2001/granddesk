@@ -1,0 +1,2 @@
+# Χωρίς επιτάχυνση γραφικών στην εικονική μηχανή: η απευθείας σχεδίαση είναι πιο γρήγορη.
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disable-gpu --password-store=basic --lang=el"

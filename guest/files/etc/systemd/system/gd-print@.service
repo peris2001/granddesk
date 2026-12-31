@@ -1,0 +1,8 @@
+[Unit]
+Description=GrandDesk σύνδεση εκτυπωτή
+[Service]
+ExecStart=/usr/bin/socat -t 60 STDIO VSOCK-CONNECT:2:5003
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+DynamicUser=yes

@@ -1,0 +1,7 @@
+[Unit]
+Description=GrandDesk εκτυπωτές του Mac
+[Socket]
+ListenStream=127.0.0.1:6310
+Accept=yes
+[Install]
+WantedBy=sockets.target

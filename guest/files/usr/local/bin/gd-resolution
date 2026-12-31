@@ -1,0 +1,4 @@
+#!/bin/sh
+# Παίρνει την ανάλυση που προτείνει το Mac για την οθόνη της θέσης.
+O=$(xrandr | awk '/ connected/{print $1; exit}'); [ -n "$O" ] && xrandr --output "$O" --auto
+exit 0

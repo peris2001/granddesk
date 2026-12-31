@@ -1,0 +1,53 @@
+# .github/workflows/image.yml
+# Φτιάχνει και δοκιμάζει την έτοιμη εικόνα Linux.
+name: image
+on:
+  push:
+    paths: ['guest/**', '.github/workflows/image.yml', 'tests/guest_boot.py', 'tests/test_input.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: ubuntu-24.04-arm }
+          - { arch: amd64, os: ubuntu-24.04 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Εργαλεία
+        run: |
+          sudo apt-get -q update
+          sudo apt-get -qy install cloud-guest-utils e2fsprogs xz-utils gcc
+          gcc -O2 -Wall -Wextra -Werror -o /tmp/gd-input guest/gd-input.c && python3 tests/test_input.py /tmp/gd-input
+      - name: Χώρος στον δίσκο
+        run: sudo du -sh /mnt /usr/local/lib/android 2>/dev/null || true; df -h / /mnt
+      - name: Εικόνα
+        run: sudo guest/build-image.sh ${{ matrix.arch }} "$RUNNER_TEMP/out"
+      - name: Δοκιμή εκκίνησης (KVM)
+        if: matrix.arch == 'amd64'
+        run: |
+          sudo apt-get -qy install qemu-system-x86 ovmf virtiofsd imagemagick
+          sudo python3 tests/guest_boot.py "$RUNNER_TEMP/out/granddesk-amd64.img" "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.arch == 'amd64'
+        with: { name: guest-shots, path: '${{ runner.temp }}/shots', if-no-files-found: ignore }
+      - name: Συμπίεση
+        run: |
+          cd "$RUNNER_TEMP/out"; sudo chown -R $USER .
+          rm -f SHA512SUMS
+          time tar --format=posix -S -cf - granddesk-${{ matrix.arch }}.img | xz -T0 -6 > granddesk-${{ matrix.arch }}.tar.xz
+          rm granddesk-${{ matrix.arch }}.img
+          split -b 1900M -d -a 1 granddesk-${{ matrix.arch }}.tar.xz granddesk-${{ matrix.arch }}.tar.xz.part
+          rm granddesk-${{ matrix.arch }}.tar.xz
+          sha256sum granddesk-${{ matrix.arch }}.tar.xz.part* | tee image-${{ matrix.arch }}.sha256
+          ls -la
+      - name: Δημοσίευση δοκιμαστικής εικόνας
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view image -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create image -R $GITHUB_REPOSITORY --prerelease --title "Εικόνα Linux" --notes "Έτοιμη εικόνα Debian 13 για τις θέσεις." || true
+          gh release upload image -R $GITHUB_REPOSITORY --clobber "$RUNNER_TEMP"/out/granddesk-${{ matrix.arch }}.tar.xz.part* "$RUNNER_TEMP"/out/image-${{ matrix.arch }}.sha256 "$RUNNER_TEMP"/out/packages-${{ matrix.arch }}.txt

@@ -1,0 +1,10 @@
+[Unit]
+Description=GrandDesk διαχείριση
+After=systemd-modules-load.service
+[Service]
+ExecStart=/usr/local/sbin/gd-agent
+Restart=always
+RestartSec=1
+OOMScoreAdjust=-900
+[Install]
+WantedBy=multi-user.target

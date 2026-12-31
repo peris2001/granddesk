@@ -1,0 +1,5 @@
+#!/bin/sh
+# Μεγαλώνει το σύστημα αρχείων στο μέγεθος του δίσκου που έδωσε το Mac.
+P=$(findmnt -no SOURCE /); D=/dev/$(lsblk -no PKNAME "$P"); N=$(cat "/sys/class/block/${P##*/}/partition")
+growpart "$D" "$N"; [ $? -le 1 ] && resize2fs "$P"
+exit 0
