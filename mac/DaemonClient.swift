@@ -6,7 +6,7 @@ final class DaemonClient: @unchecked Sendable {
     private let lock = NSLock()
     private var ch: Channel?
     private var assignment: [String: Int] = [:]
-    var onInput: ((Int, Data) -> Void)?                 // στο νήμα της υπηρεσίας, για ελάχιστη καθυστέρηση
+    var onInput: (@Sendable (Int, Data) -> Void)?                 // στο νήμα της υπηρεσίας, για ελάχιστη καθυστέρηση
     var onStatus: ((DaemonStatus?) -> Void)?            // στο κύριο νήμα
     var onTouched: ((String) -> Void)?
     var onRescue: (() -> Void)?

@@ -232,7 +232,7 @@ final class InputPipe: @unchecked Sendable {
     private var conn: VZVirtioSocketConnection?, ch: Channel?
     var connected: Bool { lock.lock(); defer { lock.unlock() }; return ch != nil }
 
-    func attach(_ c: VZVirtioSocketConnection, leds: @escaping (UInt8) -> Void) {
+    func attach(_ c: VZVirtioSocketConnection, leds: @escaping @Sendable (UInt8) -> Void) {
         let n = Channel(dup(c.fileDescriptor))
         lock.lock(); conn = c; ch = n; lock.unlock()
         Thread.detachNewThread { [weak self] in
@@ -251,7 +251,7 @@ final class Agent: @unchecked Sendable {
     private var next = 1
     private var waiting: [Int: CheckedContinuation<[String: Any], Error>] = [:]
     private var dead = false
-    var onClose: (() -> Void)?
+    var onClose: (@Sendable () -> Void)?
 
     init(_ c: VZVirtioSocketConnection) {
         conn = c; ch = Channel(dup(c.fileDescriptor))

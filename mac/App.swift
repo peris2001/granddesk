@@ -2,6 +2,7 @@
 // Εφαρμογή στη γραμμή μενού.
 import AppKit
 import IOKit.hid
+import IOKit.hidsystem
 import SwiftUI
 
 @MainActor

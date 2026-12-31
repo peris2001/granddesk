@@ -4,6 +4,7 @@
 import Foundation
 import IOKit
 import IOKit.hid
+import IOKit.hidsystem
 
 final class InputDaemon {
     final class Item {

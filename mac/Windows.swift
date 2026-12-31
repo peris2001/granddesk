@@ -25,7 +25,7 @@ final class SeatWindow {
     private let title = NSTextField(labelWithString: ""), text = NSTextField(labelWithString: "")
     private let box = NSStackView()
     var control = false { didSet { window.ignoresMouseEvents = !control; window.keyable = control; view.capturesSystemKeys = false
-        if control { NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil); window.makeFirstResponder(view) } else { window.resignKey() } } }
+        if control { NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil); window.makeFirstResponder(view) } else { NSApp.deactivate() } } }
 
     init(screen: NSScreen) {
         screenUUID = screen.uuid

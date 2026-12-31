@@ -1,7 +1,6 @@
 // mac/Center.swift
 // Ο συντονιστής: θέσεις, οθόνες, συσκευές, μνήμη, εκτυπωτές.
 import AppKit
-import IOKit.hid
 import IOKit.pwr_mgt
 
 @MainActor
@@ -22,18 +21,18 @@ final class Center: ObservableObject {
     var host = HostLoad(physical: Int(ProcessInfo.processInfo.physicalMemory >> 20), macUsed: 4096, pressure: 1)
     var passwords: [Int: String] = [:]                 // μόνο στη μνήμη, ώσπου να δοθούν στο Linux
     private var assertion: IOPMAssertionID = 0
-    private var activity: NSObjectProtocol?
+    private var awakeToken: NSObjectProtocol?
     private var lastBusy = Date(), printers = ""
     var quitting = false
 
     func start() {
-        activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled], reason: "Θέσεις εργασίας")
+        awakeToken = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled], reason: "Θέσεις εργασίας")
         for (id, s) in seats {
             s.onChange = { [weak self] in self?.changed(id) }
             s.onLeds = { [weak self] m in self?.daemon.leds(id, m) }
         }
         let pipes = seats.mapValues { $0.input }
-        daemon.onInput = { [weak self] seat, frame in
+        daemon.onInput = { @Sendable [weak self] seat, frame in
             pipes[seat]?.send(frame)
             DispatchQueue.main.async { self?.activity(seat, frame) }
         }
@@ -173,8 +172,8 @@ final class Center: ObservableObject {
         if !on.isEmpty { lastBusy = Date() }
         keepAwake(Date().timeIntervalSince(lastBusy) < 1800)
         if config.lockMinutes > 0, !lock.locked, !on.isEmpty || seats.values.contains(where: { $0.isOn }) {
-            let any = CGEventType(rawValue: ~0)!
-            if CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: any) > Double(config.lockMinutes * 60) { lock.lock() }
+            let anyInput = CGEventType(rawValue: ~0)!
+            if CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: anyInput) > Double(config.lockMinutes * 60) { lock.lock() }
         }
         tick += 1
     }
@@ -247,7 +246,7 @@ enum HostMemory {
         let r = withUnsafeMutablePointer(to: &s) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &n) } }
         guard r == KERN_SUCCESS else { return 4096 }
         let pages = UInt64(s.internal_page_count) - min(UInt64(s.internal_page_count), UInt64(s.purgeable_count)) + UInt64(s.wire_count) + UInt64(s.compressor_page_count)
-        return Int(pages * UInt64(vm_kernel_page_size) >> 20)
+        return Int((pages * UInt64(vm_kernel_page_size)) >> 20)
     }
     static func pressure() -> Int {
         var v: Int32 = 1, n = 4
