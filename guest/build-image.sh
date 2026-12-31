@@ -87,9 +87,10 @@ in_ systemctl enable gd-input gd-agent gd-grow gd-print.socket lightdm cups earl
 in_ systemctl set-default graphical.target
 
 # Το Virtualization του macOS δεν παίρνει πίσω τη μνήμη που ελευθερώνει το Linux όσο αυτό τρέχει.
-# Με init_on_free οι ελεύθερες σελίδες είναι μηδενικές, οπότε το macOS τις συμπιέζει σχεδόν στο τίποτα όταν χρειαστεί χώρο.
+# Γι' αυτό το gd-agent μηδενίζει ό,τι επιστρέφεται, και το macOS το συμπιέζει σχεδόν στο τίποτα.
+# Χωρίς init_on_alloc το μπαλόνι δεν αγγίζει μνήμη που δεν χρησιμοποιήθηκε ποτέ.
 # Εκκίνηση χωρίς αναμονή, με κονσόλα στο αρχείο καταγραφής του Mac
-sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX="init_on_free=1 init_on_alloc=0 console=tty0 console=hvc0 loglevel=4 vt.global_cursor_default=0"/' $R/etc/default/grub
+sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX="init_on_alloc=0 console=tty0 console=hvc0 loglevel=4 vt.global_cursor_default=0"/' $R/etc/default/grub
 rm -f /mnt/granddesk/etc/default/grub.d/*cloud*
 in_ update-grub
 printf 'virtio_gpu\nvirtiofs\nuinput\nvmw_vsock_virtio_transport\nvirtio_balloon\n' > $R/etc/modules-load.d/granddesk.conf

@@ -149,6 +149,7 @@ final class SeatVM: NSObject, VZVirtualMachineDelegate {
             try prepareDisk(); snapshotDaily()
             let m = VZVirtualMachine(configuration: try configuration(size: size, sound: sound))
             m.delegate = self; vm = m; stats = [:]; lastInput = Date()
+            targetMB = Governor.ceiling(physical: Int(ProcessInfo.processInfo.physicalMemory >> 20))
             m.start { [weak self] r in
                 MainActor.assumeIsolated {
                     guard let self, self.generation == gen else { return }
@@ -190,7 +191,22 @@ final class SeatVM: NSObject, VZVirtualMachineDelegate {
         Task { if let s = try? await call("stats", timeout: 5) { stats = s; statsAt = Date() } }
     }
 
+    private var shrinking = false
+
+    /// Πριν από κάθε μείωση το Linux μηδενίζει όσα θα δώσει πίσω, αλλιώς το macOS θα έπρεπε να τα γράψει στον δίσκο.
     func setMemory(_ mb: Int) {
+        if targetMB > 0, targetMB - mb >= 128, state == .running {
+            if shrinking { return }
+            shrinking = true; let gen = generation, give = targetMB - mb
+            Task { @MainActor in
+                _ = try? await call("scrub", ["mb": give], timeout: 60)
+                shrinking = false
+                if gen == generation { applyMemory(mb) }
+            }
+        } else { applyMemory(mb) }
+    }
+
+    private func applyMemory(_ mb: Int) {
         guard let b = vm?.memoryBalloonDevices.first as? VZVirtioTraditionalMemoryBalloonDevice else { return }
         let bytes = min(UInt64(mb) << 20, vm.map { _ in UInt64(Governor.ceiling(physical: Int(ProcessInfo.processInfo.physicalMemory >> 20))) << 20 } ?? 0)
         if b.targetVirtualMachineMemorySize != bytes { b.targetVirtualMachineMemorySize = bytes }
@@ -216,7 +232,7 @@ final class SeatVM: NSObject, VZVirtualMachineDelegate {
     private func ended(_ s: State) {
         generation += 1
         input.detach(); agent?.close(); agent = nil; printProxy = nil
-        vm = nil; stats = [:]; targetMB = 0; stoppedAt = Date()
+        vm = nil; stats = [:]; targetMB = 0; shrinking = false; stoppedAt = Date()
         state = s
     }
 

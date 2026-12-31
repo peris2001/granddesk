@@ -192,10 +192,21 @@ def cmd_reboot(_):
     return {}
 
 
-def cmd_dropcaches(_):
-    os.sync()
-    open('/proc/sys/vm/drop_caches', 'w').write('1\n')
-    return {}
+SCRUB = """
+import mmap, sys
+open('/proc/self/oom_score_adj', 'w').write('1000')
+n = int(sys.argv[1]); m = mmap.mmap(-1, n << 20); z = bytes(2 << 20)
+for i in range(0, n << 20, len(z)): m[i:i + len(z)] = z
+"""
+
+
+def cmd_scrub(a):
+    """Μηδενίζει μνήμη που πρόκειται να επιστραφεί. Οι μηδενικές σελίδες συμπιέζονται από το macOS σχεδόν στο τίποτα."""
+    v = meminfo(open('/proc/meminfo').read())
+    mb = min(int(a['mb']), v['available'] - 400) // 2 * 2
+    if mb >= 64:
+        run('/usr/bin/python3', '-I', '-c', SCRUB, str(mb), check=False, timeout=60)
+    return {'mb': max(0, mb)}
 
 
 def cmd_exec(a):

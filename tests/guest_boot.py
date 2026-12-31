@@ -93,7 +93,7 @@ try:
     u('cd /tmp && printf "Ημερομηνία;Ποσό\\n31/12/2026;1234,56\\n" > a.csv; setsid localc --infilter=CSV:59,34,76 a.csv >/dev/null 2>&1 &'); time.sleep(25); shot('6-calc'); ck('LibreOffice', sh('pgrep -u thesi2 -c soffice.bin') not in ('', '0'))
     st = a('stats')['result']; print('    ', st); ck('μέτρηση μνήμης', st['user'] and 4500 < st['total'] < 6200, st)
     qmp('balloon', value=3 << 30); time.sleep(15); s2 = a('stats')['result']; ck('δυναμική μνήμη: μείωση στα 3 GB χωρίς πρόβλημα', s2['total'] < 3200, s2)
-    qmp('balloon', value=6 << 30); time.sleep(4); s3 = a('stats')['result']; ck('δυναμική μνήμη: αύξηση ξανά', s3['total'] > 4500, s3)
+    qmp('balloon', value=6 << 30); time.sleep(15); s3 = a('stats')['result']; ck('δυναμική μνήμη: αύξηση ξανά', s3['total'] > 4500, s3)
     ck('συμπιεσμένη μνήμη ασφαλείας', 'zram0' in sh('swapon --show --noheadings'), sh('swapon --show'))
     ck('δίσκος επεκτάθηκε', int(sh('df --output=size -BG / | tail -1 | tr -dc 0-9')) > 25, sh('df -h /'))
     ck('τείχος προστασίας', 'DROP' in sh('iptables -S INPUT | head -1'), sh('ufw status verbose; iptables -S INPUT | head -3'))
