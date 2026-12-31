@@ -25,6 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Όχι μέσα από την ουρά του κύριου νήματος: το κλείσιμο περιμένει εργασίες της ίδιας ουράς.
+    static func quit(after s: Double = 0) {
+        Center.shared.lock.unlock()
+        NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: s, inModes: [.common])
+    }
+
     static func askInputPermission() {
         if IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) { return }
         if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") { NSWorkspace.shared.open(u) }
@@ -137,6 +143,8 @@ final class ControlServer {
             center.passwords[v.id] = a[2]; center.config.configured = true; center.config.save()
             if v.state == .running { await center.provision(v.id) } else { center.startSeat(v.id) }
             return ["ok": true]
+        case "memory":            // granddesk memory 2 3000 : σταθερή μνήμη σε MB, granddesk memory 2 : πάλι αυτόματη
+            center.fixedMemory[try seat().id] = a.count > 2 ? Int(a[2]) : nil; center.balance(); return ["ok": true]
         case "home":
             guard a.count > 1 else { throw GuestError("granddesk home https://… 'Τίτλος'") }
             center.config.homeURL = a[1]; if a.count > 2 { center.config.homeTitle = a[2] }; center.config.save(); return ["ok": true]
@@ -144,6 +152,10 @@ final class ControlServer {
             guard a.count > 2, let s = Int(a[2]) else { throw GuestError("granddesk assign <συσκευή> <1|2|3>") }
             return ["message": center.assign(a[1], to: s == 1 ? nil : s)]
         case "control": center.control(id == 1 ? nil : id); return ["ok": true]
+        case "settings":          // granddesk settings 4 : ανοίγει τις ρυθμίσεις σε συγκεκριμένη καρτέλα
+            (NSApp.delegate as? AppDelegate)?.openSetup()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NotificationCenter.default.post(name: .init("granddesk.tab"), object: id ?? 2) }
+            return ["ok": true]
         case "lock": center.lock.lock(); return ["ok": true]
         case "arrange":
             return ["result": Int(Displays.arrange([2, 3].compactMap { center.screen($0)?.displayID }).rawValue)]
@@ -151,8 +163,8 @@ final class ControlServer {
         case "restore":
             let v = try seat(); guard let s = v.snapshots.first(where: { a.count < 3 || $0.lastPathComponent.contains(a[2]) }) else { throw GuestError("Δεν βρέθηκε αντίγραφο") }
             try v.restore(s); return ["restored": s.lastPathComponent]
-        case "quit": DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NSApp.terminate(nil) }; return ["ok": true]
-        default: throw GuestError("Εντολές: status, start, stop, kill, exec, password, home, assign, control, lock, arrange, printers, restore, quit")
+        case "quit": AppDelegate.quit(after: 0.3); return ["ok": true]
+        default: throw GuestError("Εντολές: status, start, stop, kill, exec, password, memory, home, assign, control, lock, arrange, printers, restore, quit")
         }
     }
 }

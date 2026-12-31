@@ -5,6 +5,7 @@ on:
   push:
     paths: ['guest/**', '.github/workflows/image.yml', 'tests/guest_boot.py', 'tests/test_input.py']
   workflow_dispatch:
+concurrency: { group: image, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:

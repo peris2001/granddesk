@@ -7,13 +7,19 @@ struct SetupView: View {
     @ObservedObject var c = Center.shared
     @State private var tab = 2
     var body: some View {
-        TabView(selection: $tab) {
-            SeatTab(id: 2).tabItem { Text("Θέση 2") }.tag(2)
-            SeatTab(id: 3).tabItem { Text("Θέση 3") }.tag(3)
-            DeviceTab().tabItem { Text("Πληκτρολόγια και ποντίκια") }.tag(4)
-            GeneralTab().tabItem { Text("Γενικά") }.tag(5)
+        VStack(spacing: 8) {
+            Picker("", selection: $tab) {
+                Text("Θέση 2").tag(2); Text("Θέση 3").tag(3); Text("Πληκτρολόγια και ποντίκια").tag(4); Text("Γενικά").tag(5)
+            }.pickerStyle(.segmented).labelsHidden()
+            switch tab {
+            case 2: SeatTab(id: 2).id(2)
+            case 3: SeatTab(id: 3).id(3)
+            case 4: DeviceTab()
+            default: GeneralTab()
+            }
         }
-        .padding(16).frame(width: 640, height: 560)
+        .padding(16).frame(width: 660, height: 600)
+        .onReceive(NotificationCenter.default.publisher(for: .init("granddesk.tab"))) { if let t = $0.object as? Int { tab = t } }
         .onChange(of: tab) { _, t in if t != 4 && c.learnSeat != nil { c.learn(nil) } }
     }
 }

@@ -24,6 +24,7 @@ final class Center: ObservableObject {
     private var awakeToken: NSObjectProtocol?
     private var lastBusy = Date(), printers = ""
     var quitting = false
+    var fixedMemory: [Int: Int] = [:]
 
     func start() {
         awakeToken = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled], reason: "Θέσεις εργασίας")
@@ -190,7 +191,7 @@ final class Center: ObservableObject {
             return SeatLoad(id: v.id, total: n("total"), available: n("available"), swap: n("swap"), psi: (st["psi"] as? NSNumber)?.doubleValue ?? 0,
                             idle: Date().timeIntervalSince(v.lastInput) > 600, target: v.targetMB == 0 ? ceil : v.targetMB)
         }
-        for (id, mb) in Governor.plan(loads, host: host) { seats[id]?.setMemory(mb) }
+        for (id, mb) in Governor.plan(loads, host: host) { seats[id]?.setMemory(fixedMemory[id].map { max(Governor.floorMB, $0) } ?? mb) }
     }
 
     private func keepAwake(_ on: Bool) {

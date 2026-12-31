@@ -44,6 +44,9 @@ jobs:
           granddesk status || true; sudo tail -5 /Library/Logs/granddesk-input.log
           hidutil list | head -30
           mkdir -p shots; screencapture -x shots/install.png || true
+          P=/Library/LaunchDaemons/gr.grandsystems.granddesk.input.plist
+          sudo launchctl bootout system $P; sudo cp $P /tmp/p; sudo /usr/libexec/PlistBuddy -c 'Add :ProgramArguments:3 string --test' $P; sudo launchctl bootstrap system $P; sleep 3
+          sudo chmod 666 /var/run/granddesk-test.sock; python3 tests/seize.py; sudo launchctl bootout system $P; sudo cp /tmp/p $P; sudo launchctl bootstrap system $P
           granddesk quit; sleep 3; launchctl bootout gui/$(id -u)/gr.grandsystems.granddesk || true
       - name: Τρεις οθόνες
         run: clang -fobjc-arc -framework Cocoa tests/screens.m -o /tmp/screens && (nohup /tmp/screens > /tmp/screens.log 2>&1 &) ; sleep 4; cat /tmp/screens.log; system_profiler SPDisplaysDataType | tail -40
@@ -53,3 +56,36 @@ jobs:
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash tests/push_shots.sh mac shots
+  silicon:
+    needs: build
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}     # Apple Silicon: εγκατάσταση, άδεια, συσκευές, παράθυρα. Οι εικονικές μηχανές δεν ανοίγουν εδώ.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: app, path: rel }
+      - name: Εγκατάσταση
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string; csrutil status
+          for i in $(seq 40); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-arm64*' -p 'image-arm64.sha256' && (cd rel && shasum -a 256 -c image-arm64.sha256) && break; sleep 30; done
+          (cd rel; (cat image-arm64.sha256; shasum -a 256 GrandDesk.zip) > SHA256SUMS)
+          bash install/install.sh --from rel; ls -lahs "/Library/Application Support/GrandDesk"
+      - name: Συσκευές και άδεια
+        run: |
+          sleep 4; mkdir -p shots; screencapture -x shots/install.png; sudo python3 tests/tcc.py
+          P=/Library/LaunchDaemons/gr.grandsystems.granddesk.input.plist
+          sudo launchctl bootout system $P; sudo cp $P /tmp/p; sudo /usr/libexec/PlistBuddy -c 'Add :ProgramArguments:3 string --test' $P; sudo launchctl bootstrap system $P; sleep 3
+          sudo cat /Library/Logs/granddesk-input.log
+          sudo chmod 666 /var/run/granddesk-test.sock; python3 tests/seize.py; sudo launchctl bootout system $P; sudo cp /tmp/p $P; sudo launchctl bootstrap system $P
+      - name: Παράθυρα
+        run: |
+          clang -fobjc-arc -framework Cocoa tests/screens.m -o /tmp/screens; (nohup /tmp/screens > /tmp/screens.log 2>&1 &); sleep 5
+          for t in 2 4 5; do granddesk settings $t; sleep 2; screencapture -x -D 1 shots/settings-$t.png; done
+          granddesk password 2 Dokimi-222; sleep 8; granddesk status; for d in 1 2 3; do screencapture -x -D $d shots/seat-$d.png || true; done
+          granddesk arrange; granddesk lock; sleep 2; screencapture -x -D 1 shots/lock.png; granddesk quit; sleep 5; ! pgrep -x -u $(id -u) GrandDesk; cat ~/Library/Logs/GrandDesk.log
+      - name: Στιγμιότυπα
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tests/push_shots.sh ${{ matrix.os }} shots

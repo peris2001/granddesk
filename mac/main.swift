@@ -17,7 +17,7 @@ case nil:
         let app = NSApplication.shared, d = AppDelegate()
         app.setActivationPolicy(.accessory); app.delegate = d
         let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main); signal(SIGTERM, SIG_IGN)
-        term.setEventHandler { NSApp.terminate(nil) }; term.resume()
+        term.setEventHandler { AppDelegate.quit() }; term.resume()
         withExtendedLifetime((d, term)) { app.run() }
     }
 default:

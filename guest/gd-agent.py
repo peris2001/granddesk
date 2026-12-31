@@ -26,8 +26,35 @@ def psi(text):
     return float(m.group(1)) if m else 0.0
 
 
+def balloon_mb():
+    """Μνήμη που έχει γυρίσει στο Mac. Με το deflate-on-oom ο πυρήνας δεν την αφαιρεί από το MemTotal."""
+    try:
+        base = '/sys/bus/virtio/drivers/virtio_balloon'
+        if not any(open(f'{base}/{d}/features').read()[2:3] == '1' for d in os.listdir(base) if d.startswith('virtio')):
+            return 0
+        v = dict(l.split() for l in open('/proc/vmstat') if l.startswith('balloon_'))
+        return max(0, int(v['balloon_inflate']) - int(v['balloon_deflate'])) * 4 // 1024
+    except (OSError, KeyError, ValueError):
+        return 0
+
+
+def used_mb(text):
+    """Μνήμη που δεν μπορεί να ελευθερωθεί: προγράμματα και πυρήνας, χωρίς την κρυφή μνήμη αρχείων."""
+    v = {k: int(n) for k, n in re.findall(r'^(\w+):\s+(\d+)', text, re.M)}
+    kb = sum(v.get(k, 0) for k in ('AnonPages', 'Shmem', 'SUnreclaim', 'KernelStack', 'PageTables', 'Percpu', 'Mlocked'))
+    try:
+        kb += int(open('/sys/block/zram0/mm_stat').read().split()[2]) // 1024
+    except (OSError, IndexError, ValueError):
+        pass
+    return kb // 1024 + 150
+
+
 def cmd_stats(_):
-    s = meminfo(open('/proc/meminfo').read())
+    text = open('/proc/meminfo').read()
+    s = meminfo(text)
+    s['balloon'] = balloon_mb()
+    s['total'] -= s['balloon']
+    s['available'] = max(0, s['total'] - used_mb(text))
     try:
         s['psi'] = psi(open('/proc/pressure/memory').read())
     except OSError:
