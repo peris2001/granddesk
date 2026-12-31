@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Μοίρασμα μνήμης
         run: swiftc -parse-as-library mac/Governor.swift tests/test_governor.swift -o /tmp/g && /tmp/g
-      - run: mac/build.sh 0.1.${{ github.run_number }} ${{ github.run_number }}
+      - run: mac/build.sh 1.0.${{ github.run_number }} ${{ github.run_number }}
       - run: ditto -c -k --keepParent build/GrandDesk.app build/GrandDesk.zip && shasum -a 256 build/GrandDesk.zip
       - uses: actions/upload-artifact@v5
         with: { name: app, path: build/GrandDesk.zip }
@@ -59,7 +59,7 @@ jobs:
         run: bash tests/push_shots.sh mac shots
   silicon:
     needs: build
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26] } }
     runs-on: ${{ matrix.os }}     # Apple Silicon: εγκατάσταση, άδεια, συσκευές, παράθυρα. Οι εικονικές μηχανές δεν ανοίγουν εδώ.
     timeout-minutes: 60
     steps:
@@ -90,3 +90,18 @@ jobs:
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash tests/push_shots.sh ${{ matrix.os }} shots
+  release:
+    needs: [e2e, silicon]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: app, path: rel }
+      - name: Έκδοση
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download image -R $GITHUB_REPOSITORY -D rel -p 'granddesk-arm64*' -p 'image-arm64.sha256' -p 'packages-arm64.txt'
+          cp install/install.sh install/uninstall.sh rel/; cd rel
+          grep -q "$(git -C .. rev-parse HEAD:guest)" image-arm64.sha256; rm image-arm64.sha256
+          sha256sum * > SHA256SUMS; cat SHA256SUMS
+          gh release create v1.0.${{ github.run_number }} * -R $GITHUB_REPOSITORY --target $GITHUB_SHA --latest --title "GrandDesk 1.0.${{ github.run_number }}" --notes "Οδηγίες στο README."

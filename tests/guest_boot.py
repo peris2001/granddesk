@@ -75,7 +75,7 @@ try:
     ck('σύνδεση με το πληκτρολόγιο της θέσης', 'thesi2' in sh('loginctl list-sessions --no-legend') and sh('pgrep -u thesi2 xfce4-panel'), sh('tail -8 /var/log/lightdm/lightdm.log; journalctl -b -t lightdm --no-pager | tail -12; cat /etc/passwd | tail -2'))
     shot('3-desktop')
     X = 'export DISPLAY=:0 XAUTHORITY=/home/thesi2/.Xauthority XDG_RUNTIME_DIR=/run/user/501 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/501/bus LANG=el_GR.UTF-8; '
-    u = lambda c, t=120: sh(f"runuser -u thesi2 -- bash -c {json.dumps(X + c).replace('$', chr(92) + '$')}", t)
+    u = lambda c, t=120: sh(f"runuser -u thesi2 -- bash -c {json.dumps(X + c, ensure_ascii=False).replace('$', chr(92) + '$')}", t)
     ck('ανάλυση οθόνης 1920x1080', '1920x1080' in u('xdpyinfo | grep dimensions'), u('xrandr'))
     p0 = u('xdotool getmouselocation'); ev((1, 0x30, -40), (1, 0x31, 25)); time.sleep(.3); p1 = u('xdotool getmouselocation'); ck('το ποντίκι κινείται', p0 != p1, (p0, p1))
     ev((7, 0x39, 1)); ev((7, 0x39, 0)); inp.settimeout(3)
@@ -103,7 +103,7 @@ try:
     r = a('password', password='Neos-Kodikos-9'); ck('αλλαγή κωδικού από το Mac', r['ok'], r)
     a('shutdown'); t = time.time()
     try: q.wait(60); ck(f'καθαρό κλείσιμο ({time.time()-t:.0f}s)', True)
-    except subprocess.TimeoutExpired: ck('καθαρό κλείσιμο', False)
+    except subprocess.TimeoutExpired: ck('καθαρό κλείσιμο', False); shot('7-shutdown')
 finally:
     q.kill(); [p.kill() for p in procs]
 print(sum(res), '/', len(res)); sys.exit(0 if all(res) else 1)
