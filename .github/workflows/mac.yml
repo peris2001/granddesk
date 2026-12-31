@@ -5,6 +5,7 @@ on:
   push:
     paths: ['mac/**', 'install/**', 'tests/**', '.github/workflows/mac.yml']
   workflow_dispatch:
+concurrency: { group: mac, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:
@@ -22,7 +23,7 @@ jobs:
   e2e:
     needs: build
     runs-on: macos-15-intel      # το μόνο δωρεάν μηχάνημα macOS που ανοίγει εικονικές μηχανές
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -31,7 +32,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           sw_vers; uname -m; sysctl -n machdep.cpu.brand_string kern.hv_support hw.memsize; csrutil status; df -h /
-          for i in $(seq 60); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-amd64*' -p 'image-amd64.sha256' && (cd rel && shasum -a 256 -c image-amd64.sha256) && break; sleep 30; done
+          for i in $(seq 60); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-amd64*' -p 'image-amd64.sha256' && grep -q "$(git rev-parse HEAD:guest)" rel/image-amd64.sha256 && (cd rel && grep -v '^#' image-amd64.sha256 | shasum -a 256 -c) && break; sleep 30; done
           cd rel; (cat image-amd64.sha256; shasum -a 256 GrandDesk.zip) > SHA256SUMS; cat SHA256SUMS
       - name: Εγκατάσταση
         run: bash install/install.sh --from rel
@@ -60,7 +61,7 @@ jobs:
     needs: build
     strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
     runs-on: ${{ matrix.os }}     # Apple Silicon: εγκατάσταση, άδεια, συσκευές, παράθυρα. Οι εικονικές μηχανές δεν ανοίγουν εδώ.
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -69,7 +70,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           sw_vers; sysctl -n machdep.cpu.brand_string; csrutil status
-          for i in $(seq 40); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-arm64*' -p 'image-arm64.sha256' && (cd rel && shasum -a 256 -c image-arm64.sha256) && break; sleep 30; done
+          for i in $(seq 60); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-arm64*' -p 'image-arm64.sha256' && grep -q "$(git rev-parse HEAD:guest)" rel/image-arm64.sha256 && (cd rel && grep -v '^#' image-arm64.sha256 | shasum -a 256 -c) && break; sleep 30; done
           (cd rel; (cat image-arm64.sha256; shasum -a 256 GrandDesk.zip) > SHA256SUMS)
           bash install/install.sh --from rel; ls -lahs "/Library/Application Support/GrandDesk"
       - name: Συσκευές και άδεια

@@ -49,6 +49,7 @@ jobs:
           split -b 1900M -d -a 1 granddesk-${{ matrix.arch }}.tar.xz granddesk-${{ matrix.arch }}.tar.xz.part
           rm granddesk-${{ matrix.arch }}.tar.xz
           sha256sum granddesk-${{ matrix.arch }}.tar.xz.part* | tee image-${{ matrix.arch }}.sha256
+          echo "# guest $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD:guest)" >> image-${{ matrix.arch }}.sha256
           ls -la
       - name: Δημοσίευση δοκιμαστικής εικόνας
         env: { GH_TOKEN: '${{ github.token }}' }
