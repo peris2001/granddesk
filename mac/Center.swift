@@ -220,7 +220,7 @@ final class Center: ObservableObject {
                     let r = try await v.call("printers", ["printers": list.queues, "default": list.def ?? ""], timeout: 120)
                     if let e = r["errors"] as? [String: String], !e.isEmpty {
                         log("εκτυπωτές θέσης \(v.id): \(e)"); printers = ""
-                        // Μισοστημένη ουρά: σβήνεται, ώστε η επόμενη προσπάθεια να την φτιάξει σωστά.
+                        // Μισοστημένη ουρά: σβήνεται, ώστε ο επόμενος συγχρονισμός (σε ένα λεπτό) να την φτιάξει σωστά.
                         for q in e.keys {
                             let name = "Mac_" + q.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") ? String($0) : "_" }.joined()
                             _ = try? await v.call("exec", ["command": "lpadmin -x \(name)"], timeout: 30)
