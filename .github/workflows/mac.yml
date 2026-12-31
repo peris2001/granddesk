@@ -19,3 +19,36 @@ jobs:
       - run: ditto -c -k --keepParent build/GrandDesk.app build/GrandDesk.zip && shasum -a 256 build/GrandDesk.zip
       - uses: actions/upload-artifact@v5
         with: { name: app, path: build/GrandDesk.zip }
+  e2e:
+    needs: build
+    runs-on: macos-15-intel      # το μόνο δωρεάν μηχάνημα macOS που ανοίγει εικονικές μηχανές
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: app, path: rel }
+      - name: Αρχεία εγκατάστασης
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sw_vers; uname -m; sysctl -n machdep.cpu.brand_string kern.hv_support hw.memsize; csrutil status; df -h /
+          for i in $(seq 60); do gh release download image -R $GITHUB_REPOSITORY -D rel --clobber -p 'granddesk-amd64*' -p 'image-amd64.sha256' && break; sleep 30; done
+          cd rel; (cat image-amd64.sha256; shasum -a 256 GrandDesk.zip) > SHA256SUMS; cat SHA256SUMS
+      - name: Εγκατάσταση
+        run: bash install/install.sh --from rel
+      - name: Υπηρεσία συσκευών
+        run: |
+          sleep 5; granddesk status || true
+          sudo cat /Library/Logs/granddesk-input.log; cat ~/Library/Logs/GrandDesk.log || true
+          sudo python3 tests/tcc.py || true
+          sudo launchctl kickstart -k system/gr.grandsystems.granddesk.input; sleep 6
+          granddesk status || true; sudo tail -5 /Library/Logs/granddesk-input.log
+          hidutil list | head -30
+          mkdir -p shots; screencapture -x shots/install.png || true
+          granddesk quit; sleep 3; launchctl bootout gui/$(id -u)/gr.grandsystems.granddesk || true
+      - name: Τρεις οθόνες
+        run: clang -fobjc-arc -framework Cocoa tests/screens.m -o /tmp/screens && (nohup /tmp/screens > /tmp/screens.log 2>&1 &) ; sleep 4; cat /tmp/screens.log; system_profiler SPDisplaysDataType | tail -40
+      - name: Ολόκληρη δοκιμή
+        run: python3 tests/e2e_mac.py shots
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: mac-shots, path: shots, if-no-files-found: ignore }
