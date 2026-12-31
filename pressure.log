@@ -1,0 +1,3 @@
+13:18:38 ('μετά από 2,5 GB σε κάθε θέση', {'allUsedMB': 10707, 'guestsMB': 7435, 'guestsResidentMB': 5789, 'physicalMB': 14336, 'pressure': 1, 'usedMB': 4850})
+13:20:06 ('μικρές θέσεις', {'allUsedMB': 10845, 'guestsMB': 8320, 'guestsResidentMB': 7397, 'physicalMB': 14336, 'pressure': 1, 'usedMB': 3447}, (0.0, '1'))
+13:23:11 ('1 GB στο Mac σε 182s', {'allUsedMB': 11001, 'guestsMB': 8320, 'guestsResidentMB': 5844, 'physicalMB': 14336, 'pressure': 1, 'usedMB': 5154}, (5.25, '1'))
