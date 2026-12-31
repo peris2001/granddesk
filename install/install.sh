@@ -34,7 +34,7 @@ else
   for f in $P; do get "$f"; (cd "$T" && grep " $f\$" SHA256SUMS | shasum -a 256 -c -) || die "Η λήψη του $f χάλασε. Τρέξτε το ξανά."; done
   echo "Αποσυμπίεση, 1 με 3 λεπτά…"
   sudo mkdir -p "$LIB"; mkdir "$T/x"
-  (cd "$T" && cat $P) | tar -xJf - -C "$T/x"
+  (cd "$T" && cat $P) | tar -xSJf - -C "$T/x"
   sudo mv -f "$T/x/granddesk-$ARCH.img" "$LIB/linux.img"; echo "$WANT" | sudo tee "$LIB/linux.version" >/dev/null
   sudo tmutil addexclusion -p "$LIB" 2>/dev/null || true
 fi

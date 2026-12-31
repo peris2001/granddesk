@@ -75,7 +75,7 @@ jobs:
           bash install/install.sh --from rel; ls -lahs "/Library/Application Support/GrandDesk"
       - name: Συσκευές και άδεια
         run: |
-          sleep 4; mkdir -p shots; screencapture -x shots/install.png; sudo python3 tests/tcc.py
+          sleep 4; mkdir -p shots; screencapture -x shots/install.png; sudo python3 tests/tcc.py; sleep 8; granddesk status | grep inputPermission; sudo tail -3 /Library/Logs/granddesk-input.log; granddesk status | grep -q '"inputPermission" : true'
           P=/Library/LaunchDaemons/gr.grandsystems.granddesk.input.plist
           sudo launchctl bootout system $P; sudo cp $P /tmp/p; sudo /usr/libexec/PlistBuddy -c 'Add :ProgramArguments:3 string --test' $P; sudo launchctl bootstrap system $P; sleep 3
           sudo cat /Library/Logs/granddesk-input.log

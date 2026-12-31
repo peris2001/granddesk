@@ -58,6 +58,14 @@ final class InputDaemon {
         let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { [unowned self] _, _ in self.flush() }
         CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [unowned self] _ in self.apply() }
+        if !permitted {
+            // Η άδεια διαβάζεται μόνο στην εκκίνηση. Μόλις τη δώσει ο χρήστης, το launchd ξεκινά ξανά την υπηρεσία.
+            Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
+                let p = Process(); p.executableURL = Bundle.main.executableURL; p.arguments = ["check-permission"]
+                p.terminationHandler = { if $0.terminationStatus == 0 { log("δόθηκε άδεια, νέα εκκίνηση"); exit(0) } }
+                try? p.run()
+            }
+        }
         listen()
         log("υπηρεσία συσκευών έτοιμη, άδεια: \(permitted)")
         RunLoop.main.run()

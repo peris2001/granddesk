@@ -39,13 +39,13 @@ struct SeatTab: View {
             Section("Χρήστης") {
                 TextField("Όνομα", text: $name)
                 TextField("Όνομα σύνδεσης (λατινικά, πεζά)", text: $user).disabled(seat.ready)
-                SecureField(seat.ready ? "Νέος κωδικός (κενό = χωρίς αλλαγή)" : "Κωδικός", text: $p1)
+                SecureField(seat.ready ? "Νέος κωδικός (κενό = χωρίς αλλαγή)" : "Κωδικός", text: $p1, prompt: Text("8 χαρακτήρες ή περισσότεροι"))
                 SecureField("Ξανά ο κωδικός", text: $p2)
                 HStack { Button(seat.ready ? "Αποθήκευση" : "Δημιουργία θέσης") { save() }.keyboardShortcut(.defaultAction); Text(note).foregroundStyle(.secondary) }
             }
             Section("Οθόνη") {
                 Picker("Οθόνη", selection: Binding(get: { seat.display ?? "" }, set: { v in c.update(id) { $0.display = v }; c.layout() })) {
-                    ForEach(NSScreen.screens.filter { !$0.isMain }, id: \.uuid) { s in Text("\(s.localizedName)  \(s.guestSize.0)x\(s.guestSize.1)").tag(s.uuid) }
+                    ForEach(NSScreen.screens.filter { !$0.isMain }, id: \.uuid) { s in Text(verbatim: "\(s.localizedName)  \(s.guestSize.0)x\(s.guestSize.1)").tag(s.uuid) }
                     if c.screen(id) == nil { Text("Δεν βρέθηκε").tag(seat.display ?? "") }
                 }
                 Button("Οι οθόνες των θέσεων 2 και 3 είναι ανάποδα") { c.swapDisplays() }

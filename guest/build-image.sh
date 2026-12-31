@@ -51,7 +51,7 @@ in_ apt-get -qy purge gcc libc6-dev; in_ apt-get -qy autoremove --purge
 rm -f /mnt/granddesk/root/gd-input.c
 cp -r "$HERE/files/." $R/
 install -m 755 "$HERE/gd-agent.py" $R/usr/local/sbin/gd-agent
-chown -R root:root $R/etc/granddesk $R/etc/xdg $R/etc/systemd $R/etc/lightdm $R/etc/X11 $R/etc/chromium.d $R/etc/sysctl.d $R/usr/local $R/usr/share/backgrounds
+chown -R root:root $R/etc/granddesk $R/etc/xdg $R/etc/systemd $R/etc/lightdm $R/etc/X11 $R/etc/chromium.d $R/etc/sysctl.d $R/usr/local $R/usr/share/backgrounds $R/usr/lib/libreoffice/share/registry/granddesk.xcd
 chmod 755 $R/usr/local/sbin/* $R/usr/local/bin/*
 
 # Γλώσσα, ώρα, όνομα

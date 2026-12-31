@@ -84,9 +84,11 @@ try:
     ev((7, 0x39, 1)); ev((7, 0x39, 0))
     ck('κοινός φάκελος: γράφει', u('echo δοκιμή > "/srv/koinos/Τιμολόγια Δεκεμβρίου.txt" && echo ναι') == 'ναι')
     f = f'{W}/koinos/Τιμολόγια Δεκεμβρίου.txt'; ck('κοινός φάκελος: φαίνεται στο Mac με σωστό κάτοχο', os.path.exists(f) and os.stat(f).st_uid == UID)
+    ck('συντομεύσεις στην επιφάνεια εργασίας', {'granddesk-home.desktop', 'chromium.desktop', 'Κοινός φάκελος'} <= set(os.listdir(f'{W}/prosopika/Επιφάνεια εργασίας') if os.path.isdir(f'{W}/prosopika/Επιφάνεια εργασίας') else []), u('ls -la /srv/prosopika; cat ~/.config/user-dirs.dirs'))
     ck('τα έγγραφα της θέσης πάνε στο Mac', os.path.isdir(f'{W}/prosopika/Έγγραφα') and os.path.isdir(f'{W}/prosopika/Επιφάνεια εργασίας'), os.listdir(f'{W}/prosopika'))
     u('setsid mousepad >/dev/null 2>&1 &'); time.sleep(5); typ('kalimera 123'); time.sleep(.5)
-    ev((7, 0xe2, 1)); ev((7, 0xe1, 1)); ev((7, 0xe1, 0)); ev((7, 0xe2, 0)); time.sleep(.5); typ('\nkalhmera'); time.sleep(1); shot('4-greek')
+    ev((7, 0xe2, 1)); ev((7, 0xe1, 1)); ev((7, 0xe1, 0)); ev((7, 0xe2, 0)); time.sleep(.5); typ('\nkalhmera'); time.sleep(1); shot('4-greek'); ck('Alt+Shift αλλάζει σε ελληνικά', 'grp:alt_shift_toggle' in u('setxkbmap -query') and 'us,gr' in u('setxkbmap -query'), u('setxkbmap -query'))
+    u('xdotool key ctrl+a ctrl+c'); 
     u('setsid chromium --no-first-run "data:text/html;charset=utf-8,<h1>Δοκιμή ελληνικών</h1><input value=abc>" >/dev/null 2>&1 &'); time.sleep(15); shot('5-chromium'); ck('Chromium', sh('pgrep -u thesi2 -c chromium') not in ('', '0'))
     u('cd /tmp && printf "Ημερομηνία;Ποσό\\n31/12/2026;1234,56\\n" > a.csv; setsid localc --infilter=CSV:59,34,76 a.csv >/dev/null 2>&1 &'); time.sleep(25); shot('6-calc'); ck('LibreOffice', sh('pgrep -u thesi2 -c soffice.bin') not in ('', '0'))
     st = a('stats')['result']; print('    ', st); ck('μέτρηση μνήμης', st['user'] and 4500 < st['total'] < 6200, st)

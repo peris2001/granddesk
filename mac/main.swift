@@ -1,5 +1,7 @@
 // mac/main.swift
 import AppKit
+import IOKit.hid
+import IOKit.hidsystem
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let args = Array(CommandLine.arguments.dropFirst()).filter { !$0.hasPrefix("-psn") }
@@ -9,6 +11,8 @@ case "daemon":
     guard geteuid() == 0, args.count >= 2, let uid = UInt32(args[1]) else { log("daemon <uid>, ως root"); exit(1) }
     let test = args.contains("--test")
     InputDaemon(uid: uid, path: test ? "/var/run/granddesk-test.sock" : Wire.socketPath, requireApp: !test).run()
+case "check-permission":
+    exit(IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted ? 0 : 1)
 case nil:
     let mine = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").filter { $0.processIdentifier != getpid() }
     if !mine.isEmpty { log("τρέχει ήδη"); exit(0) }

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Πριν ανοίξει η επιφάνεια εργασίας: οι φάκελοι του χρήστη δείχνουν στο Mac.
+P=/srv/prosopika
+mkdir -p ~/.config/gtk-3.0
+if mountpoint -q $P && [ -w $P ]; then
+  mkdir -p "$P/Έγγραφα" "$P/Λήψεις" "$P/Επιφάνεια εργασίας" "$P/Εικόνες" ~/Templates
+  cat > ~/.config/user-dirs.dirs <<X
+XDG_DESKTOP_DIR="$P/Επιφάνεια εργασίας"
+XDG_DOCUMENTS_DIR="$P/Έγγραφα"
+XDG_DOWNLOAD_DIR="$P/Λήψεις"
+XDG_PICTURES_DIR="$P/Εικόνες"
+XDG_TEMPLATES_DIR="$HOME/Templates"
+XDG_PUBLICSHARE_DIR="/srv/koinos"
+XDG_MUSIC_DIR="$HOME"
+XDG_VIDEOS_DIR="$HOME"
+X
+  echo 'enabled=False' > ~/.config/user-dirs.conf
+  D="$P/Επιφάνεια εργασίας"
+  python3 - > ~/.config/gtk-3.0/bookmarks <<'X'
+from urllib.parse import quote
+for p, n in (('/srv/koinos', 'Κοινός φάκελος'), ('/srv/prosopika/Έγγραφα', 'Έγγραφα'), ('/srv/prosopika/Λήψεις', 'Λήψεις')):
+    print(f'file://{quote(p)} {n}')
+X
+else D=$(xdg-user-dir DESKTOP); mkdir -p "$D"; fi
+[ -e "$D/Κοινός φάκελος" ] || ln -s /srv/koinos "$D/Κοινός φάκελος"
+exit 0
