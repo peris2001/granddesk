@@ -78,6 +78,14 @@ def cmd_setup(a):
         for g in ('audio', 'video', 'plugdev', 'netdev', 'scanner', 'lpadmin'):
             run('usermod', '-aG', g, user, check=False)
     set_full_name(user, a.get('fullname') or user)
+    # Με uid κάτω από 1000 η οθόνη σύνδεσης θα έκρυβε τον χρήστη.
+    d = '/var/lib/AccountsService/users'
+    os.makedirs(d, exist_ok=True)
+    for n in os.listdir(d):
+        if n != user:
+            os.unlink(f'{d}/{n}')
+    open(f'{d}/{user}', 'w').write('[User]\nSession=xfce\nXSession=xfce\nLanguage=el_GR.UTF-8\nSystemAccount=false\n')
+    run('systemctl', 'restart', 'accounts-daemon', check=False)
     if a.get('password'):
         set_password(user, a['password'])
     os.makedirs(ETC, exist_ok=True)

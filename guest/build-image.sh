@@ -37,7 +37,7 @@ in_ apt-get -qy install --no-install-recommends \
   xserver-xorg-core xserver-xorg-input-libinput xinit x11-xserver-utils x11-utils xauth dbus-x11 \
   xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-xkb-plugin xfce4-screensaver xfce4-screenshooter xfce4-notifyd xfce4-pulseaudio-plugin \
   thunar-archive-plugin engrampa zip unzip 7zip mousepad galculator ristretto evince gvfs gvfs-backends xdg-user-dirs xdg-utils libglib2.0-bin \
-  lightdm lightdm-gtk-greeter mate-polkit \
+  lightdm lightdm-gtk-greeter accountsservice mate-polkit \
   arc-theme papirus-icon-theme librsvg2-common fonts-noto-core fonts-noto-mono fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu \
   locales console-setup keyboard-configuration hunspell-el hunspell-en-us \
   chromium chromium-l10n chromium-sandbox firefox-esr firefox-esr-l10n-el thunderbird thunderbird-l10n-el \
