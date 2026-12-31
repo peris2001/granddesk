@@ -6,9 +6,11 @@ shots = sys.argv[1]; os.makedirs(shots, exist_ok=True)
 APP = '/Applications/GrandDesk.app/Contents/MacOS/GrandDesk'; SOCK = '/tmp/gd-input.sock'; HOME = os.path.expanduser('~')
 res = []
 def ck(n, ok, info=''):
-    res.append(bool(ok)); print('OK  ' if ok else 'FAIL', n, '' if ok else f'-> {str(info)[:900]}', flush=True)
-def cli(*a, t=700):
-    r = subprocess.run([APP, *a], capture_output=True, text=True, timeout=t); return r.stdout.strip() if a[0] == 'exec' else (json.loads(r.stdout) if r.stdout.strip().startswith('{') else {'error': r.stdout + r.stderr})
+    res.append(bool(ok)); print(time.strftime('%H:%M:%S'), 'OK  ' if ok else 'FAIL', n, '' if ok else f'-> {str(info)[:900]}', flush=True)
+def cli(*a, t=120):
+    try: r = subprocess.run([APP, *a], capture_output=True, text=True, timeout=t)
+    except subprocess.TimeoutExpired: print('     χωρίς απάντηση:', a, flush=True); return '' if a[0] == 'exec' else {'error': 'timeout'}
+    return r.stdout.strip() if a[0] == 'exec' else (json.loads(r.stdout) if r.stdout.strip().startswith('{') else {'error': r.stdout + r.stderr})
 def shot(n):
     for d in (1, 2, 3): subprocess.run(['screencapture', '-x', '-D', str(d), f'{shots}/{n}-{d}.png'], capture_output=True)
 def wait(f, t, step=1):

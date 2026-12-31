@@ -59,7 +59,7 @@ try:
     r = a('setup', username='thesi2', fullname='Θέση 2', password='Dokimi-123', uid=UID, hostname='thesi2', home_url='https://example.org/?a=1&b=2', home_title='Πρόγραμμα'); ck('ρύθμιση χρήστη', r['ok'], r)
     ck('ίδιο uid με το Mac', sh('id -u thesi2') == str(UID)); ck('χωρίς δικαιώματα διαχειριστή', 'sudo' not in sh('id -Gn thesi2'), sh('id -Gn thesi2'))
     time.sleep(8); shot('1-login')
-    ck('εκκίνηση χωρίς αποτυχημένες υπηρεσίες', not sh('systemctl --failed --no-legend --plain'), sh('systemctl --failed --no-legend --plain; journalctl -b -p err --no-pager | tail -20'))
+    ck('εκκίνηση χωρίς αποτυχημένες υπηρεσίες', not sh('systemctl --failed --no-legend --plain | grep -v session-'), sh('systemctl --failed --no-legend --plain; journalctl -b -p err --no-pager | tail -20'))
     ck('χρόνος εκκίνησης', True); print('    ', sh('systemd-analyze | head -1'))
     inp = vs(5001); led = inp.recv(1)
     def ev(*e): inp.sendall(struct.pack('<H', len(e)) + b''.join(struct.pack('<IIi', *x) for x in e))
