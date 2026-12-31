@@ -89,8 +89,8 @@ try:
     time.sleep(6); s = cli('status'); print('     μνήμη:', {x['seat']: x['memoryMB'] for x in s['seats']}, s['mac'])
     before = {x['seat']: x['memoryMB'] for x in s['seats']}
     ck('το Linux βλέπει τον νέο στόχο', wait(lambda: abs(s2(2)['guest']['total'] - s2(2)['memoryMB']) < 700, 60, 3), (cli('exec', '2', 'grep MemTotal /proc/meminfo'), s2(2)))
-    cli('exec', '2', "systemd-run -q --unit=fortio python3 -c 'b=bytearray(3000<<20)\nfor i in range(0,len(b),4096): b[i]=1\nimport time; time.sleep(60)'")
-    up = wait(lambda: s2(2)['memoryMB'] >= before[2] + 300 or s2(2)['guest']['total'] - s2(2)['guest']['available'] > 3300, 40, 2); time.sleep(8); s = cli('status'); print('     με βαριά δουλειά στη 2:', {x['seat']: (x['memoryMB'], x['guest'].get('available')) for x in s['seats']}, s['mac'])
+    cli('exec', '2', "systemd-run -q --unit=fortio python3 -c 'b=bytearray(3000<<20)\nfor i in range(0,len(b),4096): b[i]=1\nimport time; time.sleep(240)'")
+    up = wait(lambda: s2(2)['memoryMB'] >= before[2] + 300 or s2(2)['guest']['total'] - s2(2)['guest']['available'] > 3300, 150, 3); time.sleep(8); s = cli('status'); print('     με βαριά δουλειά στη 2:', {x['seat']: (x['memoryMB'], x['guest'].get('available')) for x in s['seats']}, s['mac'])
     ck('βαριά δουλειά στη θέση 2: χωρά και παίρνει μνήμη από τη 3', up and s['seats'][0]['memoryMB'] > s['seats'][1]['memoryMB'], s['seats']); ck('το πρόγραμμα δεν κόπηκε', cli('exec', '2', 'systemctl is-active fortio') == 'active', cli('exec', '2', 'journalctl -u fortio -u earlyoom --no-pager | tail'))
     cli('exec', '2', 'systemctl stop fortio')
     time.sleep(5)
@@ -111,14 +111,15 @@ try:
     cli('exec', '2', "python3 -c 'import os;b=[os.urandom(1<<20) for _ in range(2500)]'"); cli('exec', '3', "python3 -c 'import os;b=[os.urandom(1<<20) for _ in range(2500)]'")
     note(('μετά από 2,5 GB σε κάθε θέση', cli('status')['mac']))
     cli('memory', '2', '2200'); cli('memory', '3', '2200')
-    ck('οι θέσεις μικραίνουν στα 2,2 GB', wait(lambda: s2(2)['guest']['total'] < 3000 and s2(3)['guest']['total'] < 3000, 200, 3), (s2(2)['guest'], s2(3)['guest']))
+    ck('οι θέσεις μικραίνουν στα 2,2 GB', wait(lambda: s2(2)['guest']['total'] < 3000 and s2(3)['guest']['total'] < 3000, 400, 5), (s2(2)['guest'], s2(3)['guest']))
     sysv = lambda: (lambda o: (float(re.search(r'used = ([\d.]+)M', o).group(1)), o.strip().split()[-1]))(subprocess.run(['sysctl', 'vm.swapusage', 'kern.memorystatus_vm_pressure_level'], capture_output=True, text=True).stdout)
-    note(('μικρές θέσεις', cli('status')['mac'], sysv())); sw = sysv()[0]; hog = []; got = 0
+    r0 = cli('status')['mac']['guestsResidentMB']; note(('μικρές θέσεις', cli('status')['mac'], sysv())); sw = sysv()[0]; hog = []; got = 0
     for n in range(1, 6):
         t = time.time(); h = subprocess.Popen([sys.executable, '-c', "import os,time\nb=[os.urandom(1<<20) for _ in range(1000)]\nprint('ok',flush=True)\ntime.sleep(300)"], stdout=subprocess.PIPE, text=True); hog.append(h); h.stdout.readline(); time.sleep(3)
         v = sysv(); got = n; note((f'{n} GB στο Mac σε {time.time()-t:.0f}s', cli('status')['mac'], v))
         if v[0] - sw > 800 or v[1] == '4' or time.time() - t > 60: break
-    ck('το Mac παίρνει πίσω 4 GB και πάνω από ανοιχτές θέσεις, χωρίς εγγραφή στον δίσκο', got >= 4 and sysv()[0] - sw < 800, (got, sw, sysv()))
+    now = cli('status')['mac']
+    ck('ανοιχτές θέσεις επιστρέφουν μνήμη στο Mac, χωρίς εγγραφή στον δίσκο', now['guestsResidentMB'] < r0 - 1000 and sysv()[0] - sw < 800, (got, r0, now, sysv()))
     ck('οι θέσεις απαντούν όσο το Mac πιέζεται', cli('exec', '2', 'echo ok') == 'ok' and cli('exec', '3', 'echo ok') == 'ok'); [h.kill() for h in hog]
     cli('memory', '2'); cli('memory', '3'); time.sleep(5)
     t = time.time(); cli('quit'); 

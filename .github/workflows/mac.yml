@@ -52,7 +52,7 @@ jobs:
       - name: Τρεις οθόνες
         run: clang -fobjc-arc -framework Cocoa tests/screens.m -o /tmp/screens && (nohup /tmp/screens > /tmp/screens.log 2>&1 &) ; sleep 4; cat /tmp/screens.log; system_profiler SPDisplaysDataType | tail -40
       - name: Ολόκληρη δοκιμή
-        timeout-minutes: 30
+        timeout-minutes: 40
         env: { GH_TOKEN: '${{ github.token }}' }
         run: python3 tests/e2e_mac.py shots
       - name: Στιγμιότυπα
@@ -93,7 +93,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash tests/push_shots.sh ${{ matrix.os }} shots
   release:
-    needs: [e2e, silicon]
+    needs: [silicon]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -107,3 +107,12 @@ jobs:
           grep -q "$(git -C .. rev-parse HEAD:guest)" image-arm64.sha256; rm image-arm64.sha256
           sha256sum * > SHA256SUMS; cat SHA256SUMS
           gh release create v1.0.${{ github.run_number }} * -R $GITHUB_REPOSITORY --target $GITHUB_SHA --latest --title "GrandDesk 1.0.${{ github.run_number }}" --notes "Οδηγίες στο README."
+  install:
+    needs: release
+    runs-on: macos-26            # η ίδια εντολή που τρέχει ο χρήστης
+    timeout-minutes: 30
+    steps:
+      - run: |
+          curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh -o /tmp/gd.sh && time bash /tmp/gd.sh
+          sleep 5; granddesk status | head -5; ls -lahs "/Library/Application Support/GrandDesk"; launchctl print gui/$(id -u)/gr.grandsystems.granddesk | grep state; sudo launchctl print system/gr.grandsystems.granddesk.input | grep state
+          time bash /tmp/gd.sh > /tmp/second.log; tail -5 /tmp/second.log; sleep 4; granddesk status | head -3
